@@ -1,0 +1,47 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ninja-build libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libglu1-mesa-dev mesa-common-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ runner.os == 'macOS' && '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0' || '' }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 4
+      - name: Test the village and its sound
+        shell: bash
+        run: $(find build/LifeTest_artefacts -type f \( -name LifeTest -o -name LifeTest.exe \) | head -1)
+      - name: Test the plugin and take pictures
+        shell: bash
+        run: |
+          T=$(find build/ShotTest_artefacts -type f \( -name ShotTest -o -name ShotTest.exe \) | head -1)
+          if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$T" shots; else "$T" shots; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hearsay-${{ runner.os }}
+          path: |
+            build/Hearsay_artefacts/**/VST3
+            build/Hearsay_artefacts/**/AU
+            build/Hearsay_artefacts/**/Standalone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ runner.os }}
+          path: shots
+          if-no-files-found: ignore
