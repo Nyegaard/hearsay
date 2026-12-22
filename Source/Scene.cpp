@@ -40,7 +40,8 @@ void Scene::step (double dt)
             const auto& s = c.song[(size_t) c.singing]; const auto& n = s.note[(size_t) std::min ((int) kMaxNotes - 1, c.sounding)];
             const float hue = colourOf (c).getHue();
             if (rings.size() < 90) rings.push_back ({ drawn[i].x, drawn[i].y, 0.f, 0.35f + 0.65f * n.vel / 127.f, hue });
-            const juce::String said = c.kind == Whistler ? juce::String::fromUTF8 ("\xe2\x99\xaa") : c.kind == Croaker ? juce::String ("gr") + kVowel[n.vowel] : c.kind == Hummer ? juce::String ("mm") : c.kind == Chimer ? juce::String ("ting") : juce::String (kConsonant[n.cons]) + kVowel[n.vowel];
+            const juce::String said = c.kind == Whistler ? juce::String ("*")   // drawn as a note: not every computer has a letter for it
+                : c.kind == Croaker ? juce::String ("gr") + kVowel[n.vowel] : c.kind == Hummer ? juce::String ("mm") : c.kind == Chimer ? juce::String ("ting") : juce::String (kConsonant[n.cons]) + kVowel[n.vowel];
             if (words.size() < 60) words.push_back ({ drawn[i].x + 0.012f * (noise ((float) now) - 0.5f), drawn[i].y, 0.f, said, hue });
         }
         lastNote[i] = note;
@@ -120,7 +121,13 @@ void Scene::paint (juce::Graphics& g)
         for (int s = 0; s < 6; ++s) { const float t = std::fmod ((float) now * 0.45f + noise ((float) s) , 1.f); g.setColour (col::fire.withAlpha (0.8f * (1.f - t))); g.fillEllipse (you.x + 16 * fs * std::sin (t * 5.f + (float) s * 2.f), you.y - 20 * fs - 74 * fs * t, 2.f, 2.f); }
         g.setColour (col::fire.withAlpha (0.9f)); g.setFont (written (13.f)); g.drawText ("you", juce::Rectangle<float> (you.x - 30, you.y + 7 * fs, 60, 16), juce::Justification::centred);
     }
-    for (const auto& w : words) { const auto q = spot (w.x, w.y); const float s = scaleAt (w.y); g.setColour (tuneColour (w.hue).brighter (0.3f).withAlpha (std::min (1.f, 2.4f * (1.f - w.age)))); g.setFont (written (15.f * s)); g.drawText (w.text, juce::Rectangle<float> (q.x - 30 + 20 * std::sin (w.age * 3.f + w.x * 40.f), q.y - 62 * s - 40 * w.age, 60, 18), juce::Justification::centred); }
+    for (const auto& w : words)
+    {
+        const auto q = spot (w.x, w.y); const float s = scaleAt (w.y), x = q.x + 20 * std::sin (w.age * 3.f + w.x * 40.f), y = q.y - 62 * s - 40 * w.age;
+        g.setColour (tuneColour (w.hue).brighter (0.3f).withAlpha (std::min (1.f, 2.4f * (1.f - w.age))));
+        if (w.text == "*") { g.fillEllipse (x - 4, y + 11, 6, 4.5f); g.drawLine (x + 1.4f, y + 13, x + 1.4f, y + 2, 1.3f); juce::Path flag; flag.startNewSubPath (x + 1.4f, y + 2); flag.quadraticTo (x + 2, y + 5, x + 5.5f, y + 8); g.strokePath (flag, juce::PathStrokeType (1.4f)); continue; }
+        g.setFont (written (15.f * s)); g.drawText (w.text, juce::Rectangle<float> (x - 30, y, 60, 18), juce::Justification::centred);
+    }
     for (const auto& s : souls) { const auto q = spot (s.x, s.y); const float y = q.y - 20 - s.age * (q.y - 10.f), x = q.x + 14 * std::sin (s.age * 9.f), al = std::min (1.f, 5.f * (1.f - s.age)); g.setGradientFill (juce::ColourGradient (col::moon.withAlpha (0.7f * al), x, y, col::moon.withAlpha (0.f), x + 24, y, true)); g.fillEllipse (x - 24, y - 24, 48, 48); g.setColour (juce::Colours::white.withAlpha (al)); g.fillEllipse (x - 2.5f, y - 2.5f, 5, 5); }
     if (! proc.engine.visAlive.load()) { g.setColour (col::night.withAlpha (0.30f)); g.fillRect (getLocalBounds()); }
 }
