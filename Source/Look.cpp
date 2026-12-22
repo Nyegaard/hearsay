@@ -3,7 +3,11 @@
 namespace hsui
 {
 juce::Font plain (float size, bool bold) { return juce::Font (juce::FontOptions (size, bold ? juce::Font::bold : juce::Font::plain)); }
-juce::Font written (float size, bool italic) { return juce::Font (juce::FontOptions ("Georgia", size, italic ? juce::Font::italic : juce::Font::plain)); }
+juce::Font written (float size, bool italic)
+{
+    static const juce::String face = juce::Font::findAllTypefaceNames().contains ("Georgia") ? juce::String ("Georgia") : juce::Font::getDefaultSerifFontName();   // Linux seldom has it
+    return juce::Font (juce::FontOptions (face, size, italic ? juce::Font::italic : juce::Font::plain));
+}
 
 Look::Look()
 {
