@@ -14,7 +14,7 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Linux packages
         if: runner.os == 'Linux'
         run: |
@@ -32,14 +32,14 @@ jobs:
         run: |
           T=$(find build/ShotTest_artefacts -type f \( -name ShotTest -o -name ShotTest.exe \) | head -1)
           if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a "$T" shots || { xvfb-run -a gdb -batch -ex run -ex bt --args "$T" shots window | tail -40; exit 1; }; else "$T" shots; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Hearsay-${{ runner.os }}
           path: |
             build/Hearsay_artefacts/**/VST3
             build/Hearsay_artefacts/**/AU
             build/Hearsay_artefacts/**/Standalone
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pictures-${{ runner.os }}
